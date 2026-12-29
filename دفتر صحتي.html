@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دفتر صحتي</title>
+<meta name="claude:search" content="دفتر عربي للموبايل لمتابعة السكر والضغط. بتسجل القراءة وتشوف لونها وسجلك ورسم بياني وتقرير للدكتور. Arabic blood sugar and blood pressure logbook.">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#17252a;--mute:#5c6f73;--line:#d9e2e1;--brand:#0f766e;--ok:#15803d;--warn:#a16207;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#10191b;--card:#182427;--ink:#e8f0ef;--mute:#9db0b3;--line:#2d3d41;--brand:#2dd4bf;--ok:#4ade80;--warn:#facc15;--bad:#f87171}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 system-ui,Tahoma,sans-serif}
+main{max-width:560px;margin:auto;padding:14px}h1{font-size:26px;margin:4px 0}h2{font-size:20px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+button,input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:700}.main,.on{background:var(--brand);color:var(--bg);border-color:var(--brand)}
+label{display:block;margin:8px 0 2px;color:var(--mute);font-size:16px}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.item{border-bottom:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center}.item div{flex:1}.item button{width:auto;padding:4px 10px;font-size:14px}
+small{color:var(--mute)}[hidden]{display:none!important}svg{width:100%;height:auto}textarea{width:100%;height:120px;font:14px monospace;background:var(--card);color:var(--ink)}
+nav button{font-size:15px;padding:9px 2px}
+@media print{nav,.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>دفتر صحتي</h1>
+<small>للمتابعة بس، مش بديل عن الدكتور. بياناتك محفوظة على الجهاز ده فقط.</small>
+<div id="alarm" class="card bad" role="alert" hidden><b id="atext"></b><button type="button" id="stop">تمام، وقّف</button></div>
+<nav class="row card"><button data-v="home" class="on">يومك</button><button data-v="add">تسجيل</button><button data-v="log">السجل</button><button data-v="rep">التقرير</button><button data-v="set">الإعدادات</button></nav>
+
+<section id="home">
+ <div class="card"><h2>أدويتك النهارده</h2><div id="meds"></div>
+  <form id="mf"><label for="mn">ضيف دوا زي ما الدكتور كاتبه</label><div class="row"><input id="mn" maxlength="40" placeholder="اسم الدوا" required><input id="mt" type="time" aria-label="ميعاد الدوا" required></div><p><button>إضافة الدوا</button></p></form>
+  <p><button id="snd" type="button">شغّل صوت المنبه</button></p><small id="amsg">المنبه بيرن والصفحة مفتوحة قدامك بس. للرنين والموبايل مقفول استخدم تقويم الموبايل أو الساعة.</small></div>
+ <div class="card"><h2>أسبوعك</h2><div id="week"></div></div>
+</section>
+
+<section id="add" hidden>
+ <form id="f" class="card">
+  <div class="row"><button type="button" id="ts" class="on">سكر</button><button type="button" id="tp">ضغط</button></div>
+  <div id="sugar"><label for="g">قراءة السكر (mg/dL)</label><input id="g" type="number" inputmode="numeric" min="20" max="700">
+   <label for="when">وقت القياس</label><select id="when"><option value="fast">صايم / قبل الأكل</option><option value="after">بعد الأكل بساعة لساعتين</option></select></div>
+  <div id="press" hidden><div class="row"><div><label for="sys">العالي (الانقباضي)</label><input id="sys" type="number" inputmode="numeric" min="50" max="300"></div><div><label for="dia">الواطي (الانبساطي)</label><input id="dia" type="number" inputmode="numeric" min="30" max="200"></div></div>
+   <label for="pulse">النبض (اختياري)</label><input id="pulse" type="number" inputmode="numeric" min="30" max="250"></div>
+  <label for="why">حصل حاجة قبل القياس؟</label><select id="why"><option value="">لا / مش عارف</option><option>نسيت الدوا</option><option>أكلت حلويات أو نشويات كتير</option><option>أكلت أكل مالح</option><option>توتر أو زعل</option><option>قلة نوم</option><option>مجهود أو مشي</option><option>فوّت وجبة</option></select>
+  <label for="note">ملاحظة (اختياري)</label><input id="note" maxlength="100">
+  <p><button class="main">حفظ القراءة</button></p>
+  <div id="msg" role="status"></div>
+ </form>
+</section>
+
+<section id="log" hidden><div class="card"><h2>كل القراءات</h2><div id="list"></div></div></section>
+
+<section id="rep" hidden>
+ <div class="card"><h2>تقرير للدكتور</h2>
+  <label for="days">الفترة</label><select id="days"><option value="7">آخر أسبوع</option><option value="30" selected>آخر شهر</option><option value="90">آخر 3 شهور</option></select>
+  <div id="report"></div>
+  <p class="noprint"><button id="copy" class="main">انسخ التقرير وابعته</button></p>
+  <p class="noprint"><button id="print" hidden>طباعة / PDF</button></p><small id="cmsg"></small>
+ </div>
+</section>
+
+<section id="set" hidden>
+ <form id="lim" class="card"><h2>حدود التنبيه</h2><small>غيّرها حسب كلام الدكتور.</small>
+  <label for="name">اسم المريض</label><input id="name">
+  <div class="row"><div><label for="low">سكر واطي أقل من</label><input id="low" type="number" required></div><div><label for="vhigh">سكر عالي جدًا من</label><input id="vhigh" type="number" required></div></div>
+  <div class="row"><div><label for="fmax">أقصى سكر صايم</label><input id="fmax" type="number" required></div><div><label for="amax">بعد الأكل أقل من</label><input id="amax" type="number" required></div></div>
+  <div class="row"><div><label for="smax">الضغط العالي أقل من</label><input id="smax" type="number" required></div><div><label for="dmax">الضغط الواطي أقل من</label><input id="dmax" type="number" required></div></div>
+  <p><button class="main">حفظ الإعدادات</button></p><small id="smsg"></small>
+ </form>
+ <div class="card"><h2>نسخة احتياطية</h2><textarea id="bk" aria-label="النسخة الاحتياطية" dir="ltr"></textarea>
+  <div class="row"><button id="exp">اعمل نسخة</button><button id="imp">استرجع النسخة</button></div><small id="bmsg">اعمل نسخة، وانسخ النص واحتفظ بيه في مكان آمن.</small></div>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let canSave=true;
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{canSave=false}};
+let data=load('sehety.data',[]);
+let L=Object.assign({name:'',low:70,vhigh:300,fmax:130,amax:180,smax:130,dmax:80},load('sehety.lim',{}));
+let type='s';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=t=>new Date(t).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
+const val=r=>r.type==='s'?`سكر ${r.g} (${r.when==='fast'?'صايم':'بعد الأكل'})`:`ضغط ${r.sys}/${r.dia}${r.pulse?' - نبض '+r.pulse:''}`;
+function judge(r){
+ if(r.type==='s'){
+  if(r.g<L.low)return['bad','السكر واطي. لو المريض فايق ويقدر يبلع: 15 جرام سكر سريع (نص كوباية عصير مثلًا) وقيس تاني بعد 15 دقيقة. لو مغمى عليه أو متلخبط: متأكلوش حاجة واتصل بالإسعاف 123.'];
+  if(r.g>=L.vhigh)return['bad','السكر عالي جدًا. كلّم الدكتور النهارده. لو فيه ترجيع أو نهجان أو دوخة شديدة أو لخبطة، روح الطوارئ أو اتصل 123.'];
+  if(r.g>(r.when==='fast'?L.fmax:L.amax-1))return['warn','أعلى من المطلوب. سجّل وتابع، ولو اتكرر كلّم الدكتور.'];
+  return['ok','في الحدود المطلوبة.'];
+ }
+ if(r.sys>=180||r.dia>=120)return['bad','الضغط عالي بشكل خطر. ارتاح دقيقة وقيس تاني. لو معاه ألم في الصدر أو الضهر، نهجان، تنميل، ضعف، تغير في النظر أو صعوبة كلام: اتصل بالإسعاف 123 فورًا. من غير أعراض: كلّم الدكتور حالًا.'];
+ if(r.sys<90||r.dia<60)return['warn','الضغط واطي. لو فيه دوخة أو إغماء كلّم الدكتور أو روح الطوارئ.'];
+ if(r.sys>=L.smax||r.dia>=L.dmax)return['warn','أعلى من المطلوب. تابع، ولو اتكرر كلّم الدكتور.'];
+ return['ok','في الحدود المطلوبة.'];
+}
+function setType(t){type=t;$('sugar').hidden=t!=='s';$('press').hidden=t!=='p';$('ts').className=t==='s'?'on':'';$('tp').className=t==='p'?'on':'';$('msg').textContent=''}
+$('ts').onclick=()=>setType('s');$('tp').onclick=()=>setType('p');
+$('f').onsubmit=e=>{
+ e.preventDefault();
+ const n=i=>+$(i).value, r={t:Date.now(),type,note:$('note').value.trim(),why:$('why').value};
+ if(type==='s'){if(!(n('g')>=20&&n('g')<=700))return say('اكتب قراءة سكر صحيحة');r.g=n('g');r.when=$('when').value}
+ else{if(!(n('sys')>=50&&n('sys')<=300&&n('dia')>=30&&n('dia')<=200&&n('sys')>n('dia')))return say('اكتب قراءة ضغط صحيحة');r.sys=n('sys');r.dia=n('dia');if(n('pulse'))r.pulse=n('pulse')}
+ data.push(r);save('sehety.data',data);
+ const[c,m]=judge(r);$('msg').innerHTML=`<p class="${c}"><b>${canSave?'اتحفظت':'تنبيه: المتصفح مش بيسمح بالحفظ'}: ${val(r)}</b><br>${m}</p>`;
+ ['g','sys','dia','pulse','note','why'].forEach(i=>$(i).value='');
+};
+function say(m){$('msg').innerHTML=`<p class="bad">${m}</p>`}
+function drawList(){
+ $('list').innerHTML=data.length?[...data].reverse().map(r=>`<div class="item"><div><b class="${judge(r)[0]}">● ${val(r)}</b><br><small>${fmt(r.t)} ${esc([r.why,r.note].filter(Boolean).join(' - '))}</small></div><button data-t="${r.t}">مسح</button></div>`).join(''):'<small>لسه مفيش قراءات. ابدأ من «تسجيل».</small>';
+}
+$('list').onclick=e=>{const b=e.target;if(b.tagName!=='BUTTON')return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='تأكيد؟';return}data=data.filter(r=>r.t!=b.dataset.t);save('sehety.data',data);drawList()};
+function chart(rows,keys,title){
+ if(rows.length<2)return'';
+ const all=rows.flatMap(r=>keys.map(k=>r[k])),min=Math.min(...all)-10,max=Math.max(...all)+10;
+ const x=i=>10+i*300/(rows.length-1),y=v=>110-(v-min)*100/(max-min);
+ return`<p><b>${title}</b></p><svg viewBox="0 0 360 120" direction="ltr" role="img" aria-label="${title}">`+keys.map((k,j)=>`<polyline fill="none" stroke="var(${j?'--warn':'--brand'})" stroke-width="2" points="${rows.map((r,i)=>x(i)+','+y(r[k])).join(' ')}"/>`+rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[k])}" r="3" fill="var(--${judge(r)[0]})"/>`).join('')).join('')+`<text x="318" y="14" font-size="11" fill="var(--mute)">${max-10}</text><text x="318" y="110" font-size="11" fill="var(--mute)">${min+10}</text></svg>`;
+}
+let text='';
+function drawReport(){
+ const since=Date.now()-$('days').value*864e5,rows=data.filter(r=>r.t>=since);
+ const s=rows.filter(r=>r.type==='s'),p=rows.filter(r=>r.type==='p');
+ const avg=(a,k)=>Math.round(a.reduce((x,r)=>x+r[k],0)/a.length);
+ const sum=[];
+ for(const[w,n]of[['fast','صايم'],['after','بعد الأكل']]){const a=s.filter(r=>r.when===w);if(a.length)sum.push(`متوسط السكر ${n}: ${avg(a,'g')} (${a.length} قراءة)`)}
+ if(p.length)sum.push(`متوسط الضغط: ${avg(p,'sys')}/${avg(p,'dia')} (${p.length} قراءة)`);
+ const out=rows.filter(r=>judge(r)[0]!=='ok');
+ sum.push(`قراءات خارج الحدود: ${out.length} من ${rows.length}`);
+ $('report').innerHTML=rows.length?`<p><b>${esc(L.name)}</b></p>${sum.map(x=>`<div>${x}</div>`).join('')}${chart(s,['g'],'السكر')}${chart(p,['sys','dia'],'الضغط')}<p><b>القراءات خارج الحدود</b></p>${out.map(r=>`<div class="${judge(r)[0]}">${fmt(r.t)}: ${val(r)}</div>`).join('')||'<small>مفيش</small>'}`:'<p><small>مفيش قراءات في الفترة دي.</small></p>';
+ text=['تقرير متابعة '+L.name,...sum,'',...rows.map(r=>`${fmt(r.t)} | ${val(r)} ${r.why||''} ${r.note}`)].join('\n');
+ $('copy').disabled=!rows.length;$('cmsg').textContent='';
+}
+$('days').onchange=drawReport;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text);$('cmsg').textContent='اتنسخ. الصقه في واتساب للدكتور.'}catch{$('cmsg').textContent='النسخ مش متاح هنا، صوّر الشاشة.'}};
+if(window.self===window.top){$('print').hidden=false;$('print').onclick=()=>window.print()}
+const keys=['name','low','vhigh','fmax','amax','smax','dmax'];
+const fill=()=>keys.forEach(k=>$(k).value=L[k]);fill();
+$('lim').onsubmit=e=>{e.preventDefault();keys.forEach(k=>L[k]=k==='name'?$(k).value.trim():+$(k).value);save('sehety.lim',L);$('smsg').textContent=canSave?'اتحفظت':'المتصفح مش بيسمح بالحفظ'};
+$('exp').onclick=()=>{$('bk').value=JSON.stringify({data,L,M});$('bk').select()};
+$('imp').onclick=()=>{try{const o=JSON.parse($('bk').value);const good=o.data.filter(r=>Number.isFinite(r.t)&&(r.type==='s'?Number.isFinite(r.g):r.type==='p'&&Number.isFinite(r.sys)&&Number.isFinite(r.dia))).map(r=>({t:r.t,type:r.type,g:+r.g,when:r.when==='after'?'after':'fast',sys:+r.sys,dia:+r.dia,pulse:+r.pulse||0,note:String(r.note||''),why:String(r.why||'')}));const m=new Map([...data,...good].map(r=>[r.t,r]));data=[...m.values()].sort((a,b)=>a.t-b.t);save('sehety.data',data);if(Array.isArray(o.M)){o.M.forEach(x=>{if(x&&x.n&&!M.some(y=>y.n===String(x.n)&&y.h===String(x.h)))M.push({n:String(x.n),h:String(x.h),done:String(x.done||'')})});save('sehety.meds',M)}$('bmsg').textContent='اترجعت '+good.length+' قراءة'}catch{$('bmsg').textContent='النص ده مش نسخة صحيحة'}};
+let M=load('sehety.meds',[]);
+const today=()=>new Date().toDateString();
+function drawHome(){
+ const now=new Date().toTimeString().slice(0,5);
+ $('meds').innerHTML=M.map((m,i)=>`<div class="item"><div><b>${esc(m.n)}</b> <small>${esc(m.h)}</small><br>${m.done===today()?'<span class="ok">✓ اتاخد النهارده</span>':m.h<=now?'<span class="warn">ميعاده جه ولسه متعلّمش</span>':'<small>لسه ميعاده</small>'}</div><button data-a="take" data-i="${i}">${m.done===today()?'تراجع':'خدته'}</button>${window.self===window.top?`<button data-a="cal" data-i="${i}">تقويم</button>`:''}<button data-a="del" data-i="${i}">مسح</button></div>`).join('')||'<small>ضيف أدويتك علشان تعلّم على اللي خدته.</small>';
+ const W=7*864e5,t=Date.now(),cur=data.filter(r=>r.t>t-W),old=data.filter(r=>r.t<=t-W&&r.t>t-2*W);
+ if(!cur.length){$('week').innerHTML='<small>سجّل أول قراءة، وهنا هتعرف أنت ماشي إزاي.</small>';return}
+ const pct=a=>Math.round(100*a.filter(r=>judge(r)[0]==='ok').length/a.length);
+ let h=`<p><b>${cur.filter(r=>judge(r)[0]==='ok').length} من ${cur.length}</b> قراءات في الحدود.</p>`;
+ if(cur.length>=3&&old.length>=3){const d=pct(cur)-pct(old);h+=`<p class="${d<0?'warn':'ok'}">${d>0?'أحسن من الأسبوع اللي قبله. كمّل.':d<0?'أقل من الأسبوع اللي قبله. راجع اللي اتغير.':'زي الأسبوع اللي قبله.'}</p>`}
+ const c={};data.filter(r=>r.t>t-4*W&&r.why&&judge(r)[0]!=='ok').forEach(r=>c[r.why]=(c[r.why]||0)+1);
+ const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=2).slice(0,3);
+ h+=top.length?'<p><b>اتكرر مع قراءاتك اللي برا الحدود:</b></p>'+top.map(([k,n])=>`<div>${esc(k)}: ${n} مرات</div>`).join('')+'<small>ده مش معناه أكيد إنه السبب، اتكلم فيه مع الدكتور.</small>':'<small>اختار «حصل حاجة قبل القياس» وأنت بتسجّل، علشان تعرف إيه اللي بيتكرر.</small>';
+ $('week').innerHTML=h;
+}
+$('mf').onsubmit=e=>{e.preventDefault();M.push({n:$('mn').value.trim(),h:$('mt').value,done:''});M.sort((a,b)=>a.h.localeCompare(b.h));save('sehety.meds',M);$('mf').reset();drawHome()};
+$('meds').onclick=e=>{const b=e.target;if(!b.dataset.a)return;const m=M[b.dataset.i];if(b.dataset.a==='take')m.done=m.done===today()?'':today();else if(b.dataset.a==='cal'){calendar(m);return}else{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='تأكيد؟';return}M.splice(b.dataset.i,1)}save('sehety.meds',M);drawHome()};
+drawHome();
+let ac,ring;const rang=new Set();
+const stopRing=()=>{clearInterval(ring);ring=0;$('alarm').hidden=true};
+function beep(){navigator.vibrate?.(500);if(!ac)return;const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start();o.stop(ac.currentTime+.5)}
+$('snd').onclick=()=>{ac=ac||new AudioContext();ac.resume();beep();$('snd').textContent='✓ الصوت شغال'};
+$('stop').onclick=stopRing;
+function check(){
+ const now=new Date().toTimeString().slice(0,5);
+ for(const m of M){const k=today()+m.n+m.h;if(m.h===now&&m.done!==today()&&!rang.has(k)){rang.add(k);$('atext').textContent='ميعاد الدوا: '+m.n;$('alarm').hidden=false;clearInterval(ring);beep();let c=0;ring=setInterval(()=>{if(++c>60){clearInterval(ring);return}beep()},1000)}}
+}
+setInterval(check,10000);
+function calendar(m){
+ const d=new Date(),z=n=>String(n).padStart(2,'0'),day=d.getFullYear()+z(d.getMonth()+1)+z(d.getDate()),name=m.n.replace(/[\\;,\r\n]/g,' ');
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//sehety//AR','BEGIN:VEVENT','UID:'+Date.now()+'@sehety','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+day+'T'+m.h.replace(':','')+'00','DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:ميعاد الدوا: '+name,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+name,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='medicine.ics';a.click();
+}
+document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==v);document.querySelectorAll('nav button').forEach(b=>b.className=b===e.target?'on':'');if(v==='home')drawHome();if(v==='log')drawList();if(v==='rep')drawReport()};
+</script>
+</body>
+</html>
